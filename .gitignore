@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+.env
+*.key
+tests/fixtures/cvs/real_*
