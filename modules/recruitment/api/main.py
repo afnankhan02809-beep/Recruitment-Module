@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from modules.recruitment.api.database import get_db
-from modules.recruitment.api import schemas, job_service, application_service, screener_service
+from modules.recruitment.api import schemas, job_service, application_service, screener_service, code_test_service
 from modules.recruitment.api.state_machine import ApplicationStatus, can_transition
 
 app = FastAPI(
@@ -44,6 +44,20 @@ def evaluate_scorecard_endpoint(interview_id: str, payload: schemas.ScorecardCre
     if error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
     return scorecard
+
+@app.post("/api/v1/recruitment/applications/{application_id}/assign-code-test", response_model=schemas.CodeTestResponse)
+def assign_code_test_endpoint(application_id: str, db: Session = Depends(get_db)):
+    code_test, error = code_test_service.assign_code_test(db, application_id)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return code_test
+
+@app.post("/api/v1/recruitment/code-tests/{test_id}/submit", response_model=schemas.CodeTestResponse)
+def submit_code_test_endpoint(test_id: str, payload: schemas.CodeTestSubmit, db: Session = Depends(get_db)):
+    code_test, error = code_test_service.evaluate_submission(db, test_id, payload.submission_code)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return code_test
 
 @app.patch("/api/v1/recruitment/applications/{application_id}/status")
 def update_application_status(application_id: str, payload: schemas.StatusUpdateRequest):

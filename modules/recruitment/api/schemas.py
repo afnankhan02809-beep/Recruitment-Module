@@ -39,10 +39,7 @@ class ApplicationResponse(BaseModel):
     class Config:
         from_attributes = True
 
-# HR Screener & Interview Schemas
-class InterviewCreate(BaseModel):
-    scheduled_slot: Optional[datetime] = None
-
+# HR Screener Schemas
 class InterviewResponse(BaseModel):
     id: str
     application_id: str
@@ -53,7 +50,7 @@ class InterviewResponse(BaseModel):
         from_attributes = True
 
 class ScorecardCreate(BaseModel):
-    criteria_scores: Dict[str, float]  # e.g., {"technical_depth": 85.0, "communication": 90.0}
+    criteria_scores: Dict[str, float]
     strengths: List[str] = []
     concerns: List[str] = []
     flags: List[str] = []
@@ -66,6 +63,20 @@ class ScorecardResponse(BaseModel):
     strengths: List[str]
     concerns: List[str]
     flags: List[str]
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+# Code Test Schemas
+class CodeTestSubmit(BaseModel):
+    submission_code: str
+
+class CodeTestResponse(BaseModel):
+    id: str
+    application_id: str
+    task_id: str
+    score: float
+    status: str
     created_at: datetime
     class Config:
         from_attributes = True
