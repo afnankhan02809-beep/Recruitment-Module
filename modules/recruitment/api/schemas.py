@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
@@ -22,7 +22,7 @@ class JobResponse(JobCreate):
     class Config:
         from_attributes = True
 
-# Candidate Application Submission Schema
+# Candidate Application Submission
 class ApplicationCreate(BaseModel):
     full_name: str
     email: str
@@ -39,7 +39,38 @@ class ApplicationResponse(BaseModel):
     class Config:
         from_attributes = True
 
+# HR Screener & Interview Schemas
+class InterviewCreate(BaseModel):
+    scheduled_slot: Optional[datetime] = None
+
+class InterviewResponse(BaseModel):
+    id: str
+    application_id: str
+    status: str
+    transcript: List[Dict[str, str]] = []
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
+class ScorecardCreate(BaseModel):
+    criteria_scores: Dict[str, float]  # e.g., {"technical_depth": 85.0, "communication": 90.0}
+    strengths: List[str] = []
+    concerns: List[str] = []
+    flags: List[str] = []
+
+class ScorecardResponse(BaseModel):
+    id: str
+    application_id: str
+    overall_score: float
+    recommendation: str
+    strengths: List[str]
+    concerns: List[str]
+    flags: List[str]
+    created_at: datetime
+    class Config:
+        from_attributes = True
+
 # Application Status Change
 class StatusUpdateRequest(BaseModel):
     new_status: str
-    actor: str  # system, candidate, hr, owner
+    actor: str

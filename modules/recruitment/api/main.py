@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from modules.recruitment.api.database import get_db
-from modules.recruitment.api import schemas, job_service, application_service
+from modules.recruitment.api import schemas, job_service, application_service, screener_service
 from modules.recruitment.api.state_machine import ApplicationStatus, can_transition
 
 app = FastAPI(
@@ -30,6 +30,20 @@ def apply_to_job(job_id: str, payload: schemas.ApplicationCreate, db: Session = 
     if error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
     return application
+
+@app.post("/api/v1/recruitment/applications/{application_id}/schedule-screening", response_model=schemas.InterviewResponse)
+def schedule_screening_endpoint(application_id: str, db: Session = Depends(get_db)):
+    interview, error = screener_service.schedule_screening(db, application_id)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return interview
+
+@app.post("/api/v1/recruitment/interviews/{interview_id}/scorecard", response_model=schemas.ScorecardResponse)
+def evaluate_scorecard_endpoint(interview_id: str, payload: schemas.ScorecardCreate, db: Session = Depends(get_db)):
+    scorecard, error = screener_service.evaluate_and_create_scorecard(db, interview_id, payload)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return scorecard
 
 @app.patch("/api/v1/recruitment/applications/{application_id}/status")
 def update_application_status(application_id: str, payload: schemas.StatusUpdateRequest):
