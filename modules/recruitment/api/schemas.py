@@ -22,22 +22,24 @@ class JobResponse(JobCreate):
     class Config:
         from_attributes = True
 
-# Candidate & CV Extraction Schema
-class CandidateExtract(BaseModel):
+# Candidate Application Submission Schema
+class ApplicationCreate(BaseModel):
     full_name: str
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    location: Optional[str] = None
-    links: List[str] = []
-    summary: Optional[str] = None
-    skills: List[Dict[str, Any]] = []
-    education: List[Dict[str, Any]] = []
-    experience: List[Dict[str, Any]] = []
-    languages: List[str] = []
-    field_confidence: Dict[str, float] = {}
-    source_notes: List[str] = []
+    email: str
+    cv_text: str
+    skills: List[str] = []
+
+class ApplicationResponse(BaseModel):
+    id: str
+    job_id: str
+    candidate_id: str
+    status: str
+    quick_match_score: float
+    created_at: datetime
+    class Config:
+        from_attributes = True
 
 # Application Status Change
 class StatusUpdateRequest(BaseModel):
     new_status: str
-    actor: str  # 'system', 'candidate', 'hr', 'owner'
+    actor: str  # system, candidate, hr, owner

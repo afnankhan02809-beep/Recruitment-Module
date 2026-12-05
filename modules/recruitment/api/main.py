@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from modules.recruitment.api.database import get_db
-from modules.recruitment.api import schemas, job_service
+from modules.recruitment.api import schemas, job_service, application_service
 from modules.recruitment.api.state_machine import ApplicationStatus, can_transition
 
 app = FastAPI(
@@ -18,19 +18,22 @@ def health_check():
 
 @app.get("/api/v1/recruitment/jobs", response_model=List[schemas.JobResponse])
 def list_jobs(db: Session = Depends(get_db)):
-    """Fetch all jobs from the SQLite database"""
     return job_service.get_jobs(db)
 
 @app.post("/api/v1/recruitment/jobs", response_model=schemas.JobResponse, status_code=status.HTTP_201_CREATED)
 def create_job(job: schemas.JobCreate, db: Session = Depends(get_db)):
-    """Create a new job in the SQLite database"""
     return job_service.create_job(db, job)
+
+@app.post("/api/v1/recruitment/jobs/{job_id}/apply", response_model=schemas.ApplicationResponse, status_code=status.HTTP_201_CREATED)
+def apply_to_job(job_id: str, payload: schemas.ApplicationCreate, db: Session = Depends(get_db)):
+    application, error = application_service.submit_application(db, job_id, payload)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return application
 
 @app.patch("/api/v1/recruitment/applications/{application_id}/status")
 def update_application_status(application_id: str, payload: schemas.StatusUpdateRequest):
-    """Transitions application status using the can_transition state machine rule"""
     current_status = ApplicationStatus.NEW
-    
     try:
         target_status = ApplicationStatus(payload.new_status)
     except ValueError:
