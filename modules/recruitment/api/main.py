@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from modules.recruitment.api.database import get_db
-from modules.recruitment.api import schemas, job_service, application_service, screener_service, code_test_service
+from modules.recruitment.api import schemas, job_service, application_service, screener_service, code_test_service, decision_service
 from modules.recruitment.api.state_machine import ApplicationStatus, can_transition
 
 app = FastAPI(
@@ -58,6 +58,27 @@ def submit_code_test_endpoint(test_id: str, payload: schemas.CodeTestSubmit, db:
     if error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
     return code_test
+
+@app.post("/api/v1/recruitment/applications/{application_id}/shortlist")
+def shortlist_endpoint(application_id: str, db: Session = Depends(get_db)):
+    res, error = decision_service.shortlist_candidate(db, application_id)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return {"status": res.status, "application_id": res.id}
+
+@app.post("/api/v1/recruitment/applications/{application_id}/offer")
+def offer_endpoint(application_id: str, db: Session = Depends(get_db)):
+    res, error = decision_service.send_offer(db, application_id)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return {"status": res.status, "application_id": res.id}
+
+@app.post("/api/v1/recruitment/applications/{application_id}/hire")
+def hire_endpoint(application_id: str, db: Session = Depends(get_db)):
+    res, error = decision_service.hire_candidate(db, application_id)
+    if error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=error)
+    return res
 
 @app.patch("/api/v1/recruitment/applications/{application_id}/status")
 def update_application_status(application_id: str, payload: schemas.StatusUpdateRequest):
